@@ -1,0 +1,1 @@
+Metti qui model.json, metadata.json e weights.bin esportati da Teachable Machine.
