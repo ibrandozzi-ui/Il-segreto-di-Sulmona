@@ -14,6 +14,19 @@ const GUIDE = {
 };
 const guida = () => GUIDE[stato.guida] || GUIDE.sulmino;
 const T = (s) => s.replace(/Sulmino/g, guida().nome);
+// Dafne può essere stata caricata con nomi diversi: si usa il primo file che esiste
+const NOMI_DAFNE = ["dafne.jpg", "Daphne.png", "daphne.png", "Dafne.png", "dafne.png", "Daphne.jpg", "daphne.jpg", "Dafne.jpg", "dafne.jpeg", "Daphne.jpeg", "daphne.jpeg", "Dafne.jpeg"];
+(function trovaDafne(i = 0) {
+  if (i >= NOMI_DAFNE.length) return;
+  const p = new Image();
+  p.onload = () => {
+    GUIDE.dafne.img = NOMI_DAFNE[i];
+    document.querySelectorAll(".foto-dafne").forEach((x) => x.src = NOMI_DAFNE[i]);
+    applicaGuida();
+  };
+  p.onerror = () => trovaDafne(i + 1);
+  p.src = NOMI_DAFNE[i];
+})();
 function applicaGuida() {
   document.querySelectorAll(".foto-guida").forEach((i) => { i.src = guida().img; i.alt = guida().nome; });
   document.querySelectorAll(".nome-guida").forEach((b) => b.textContent = guida().nome);
