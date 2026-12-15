@@ -231,7 +231,7 @@ function checkpointOk() {
 function mostraRiga() {
   const t = tappaCorrente(), [chi, testo] = t.scena[riga];
   $("#scena-nome").textContent = VOCI[chi].nome;
-  $("#scena-img").src = chi === "sulmino" ? "img/sulmino.jpg" : t.img;
+  $("#scena-img").src = chi === "sulmino" ? "sulmino.jpg" : t.img;
   $("#scena-testo").textContent = testo;
   $("#btn-avanti").textContent = riga < t.scena.length - 1 ? "Avanti" : (t.gioco.tipo === "finale" ? "Apri il sacchetto" : "Gioca!");
   parla(testo, chi);
@@ -298,7 +298,7 @@ function giocoDettaglio(g, fine) {
 function giocoDuetto(g, fine) {
   const canne = [["#E2B33C", 262, 150], ["#C75C7A", 330, 190], ["#5A8FC4", 392, 170], ["#3F9A5B", 494, 130]];
   let livello = 0, seq = [], pos = 0, bloccato = true;
-  G().innerHTML = `<img class="organi-img" src="img/organi.jpg" alt="I due organi"><p class="progresso" id="du-p"></p><p class="esito" id="du-e"></p>
+  G().innerHTML = `<img class="organi-img" src="organi.jpg" alt="I due organi"><p class="progresso" id="du-p"></p><p class="esito" id="du-e"></p>
     <div class="canne">${canne.map((c, k) => `<button class="canna" data-k="${k}" style="background:${c[0]};color:${c[0]};height:${c[2]}px" aria-label="Canna ${k + 1}"></button>`).join("")}</div>`;
   const btn = [...G().querySelectorAll(".canna")];
   const accendi = (k) => { btn[k].classList.add("accesa"); nota(canne[k][1], .4, "triangle"); setTimeout(() => btn[k].classList.remove("accesa"), 380); };
@@ -466,7 +466,7 @@ function disegnaAttestato() {
     x.drawImage(img, W - 270, 1090, 160, 212); x.restore();
     try { $("#btn-scarica").href = c.toDataURL("image/png"); } catch (e) {}
   };
-  img.src = "img/sulmino.jpg";
+  img.src = "sulmino.jpg";
   try { $("#btn-scarica").href = c.toDataURL("image/png"); } catch (e) {}
 }
 $("#btn-ricomincia").onclick = () => { stato = { ...VUOTO, colori: {} }; salva(); mostra("s-copertina"); $("#btn-riprendi").classList.add("nascosto"); };

@@ -17,7 +17,7 @@ const PARTENZA = "Villa Comunale, Viale Roosevelt 17";
 const TAPPE = [
   {
     id: "01_ovidio", arrivo: {"tempo": "9 min", "dist": "550 m", "mezzo": "a piedi"}, maps: "https://www.google.com/maps/search/?api=1&query=Statua+di+Ovidio,+Piazza+XX+Settembre,+Sulmona", num: "I", latino: "Metamorphoses", ita: "Le trasformazioni",
-    luogo: "Statua di Publio Ovidio Nasone", img: "img/ovidio.jpg",
+    luogo: "Statua di Publio Ovidio Nasone", img: "ovidio.jpg",
     confetto: { nome: "dorato", colore: "#E2B33C" },
     intro: "Ciao, Esploratore del Tempo! Sono Sulmino e abito qui, a Sulmona. Ho combinato un guaio: ho perso i sette confetti magici del Sacchetto dei Tempi! Senza di loro la luna si spegne. Il primo è rotolato vicino al mio amico più famoso: l'uomo di bronzo con il mantello. Inquadralo con il telefono!",
     pianoB: { domanda: "Guarda bene la statua: Ovidio sta pensando. Dove tiene la mano?", opzioni: ["Sul mento", "Sulla testa", "In tasca"], giusta: 0,
@@ -41,7 +41,7 @@ const TAPPE = [
   },
   {
     id: "02_san_panfilo", arrivo: {"tempo": "12 min", "dist": "700 m", "mezzo": "a piedi"}, maps: "https://www.google.com/maps/search/?api=1&query=Cattedrale+di+San+Panfilo,+Sulmona", num: "II", latino: "Ortus", ita: "La nascita",
-    luogo: "Cattedrale di San Panfilo", img: "img/panfilo.jpg",
+    luogo: "Cattedrale di San Panfilo", img: "panfilo.jpg",
     confetto: { nome: "rosa o azzurro", colore: "#F4A6B8", colore2: "#8EC5EA" },
     intro: "Ortus in latino vuol dire nascita, come il sole che sorge. Questa è la chiesa più antica di Sulmona! Mettiti davanti al grande portale e inquadralo.",
     pianoB: { domanda: "Guarda il grande portale: quali animali di pietra fanno la guardia ai lati della porta?", opzioni: ["Due leoni", "Due cavalli", "Due aquile"], giusta: 0,
@@ -56,7 +56,7 @@ const TAPPE = [
       ["sulmino", "E là sotto, nella cripta?"],
       ["panfilo", "C'è un'antica Madonna di pietra seduta su un trono speciale: come pomelli ha due pesi romani! Ora aguzza la vista."]
     ],
-    gioco: { tipo: "dettaglio", titolo: "Caccia al dettaglio", foto: "img/portale.jpg", obiettivi: [
+    gioco: { tipo: "dettaglio", titolo: "Caccia al dettaglio", foto: "portale.jpg", obiettivi: [
       { d: "Tocca l'arco a punta sopra la porta", zone: [{ x: .49, y: .1, r: .12 }] },
       { d: "Tocca la scena dipinta sopra la porta", zone: [{ x: .47, y: .24, r: .11 }] },
       { d: "Tocca uno dei due leoni di pietra", zone: [{ x: .19, y: .78, r: .11 }, { x: .79, y: .75, r: .11 }] }
@@ -65,7 +65,7 @@ const TAPPE = [
   },
   {
     id: "03_annunziata", arrivo: {"tempo": "10 min", "dist": "550 m", "mezzo": "a piedi"}, maps: "https://www.google.com/maps/search/?api=1&query=Complesso+della+SS.+Annunziata,+Sulmona", num: "III", latino: "Nuptiae", ita: "Le nozze",
-    luogo: "Complesso della SS. Annunziata", img: "img/organi.jpg",
+    luogo: "Complesso della SS. Annunziata", img: "organi.jpg",
     confetto: { nome: "bianco", colore: "#F7F4EE" },
     intro: "Nuptiae vuol dire nozze. Guarda che palazzo meraviglioso: è il monumento più famoso di Sulmona! Inquadra la facciata della chiesa.",
     pianoB: { domanda: "Guarda la facciata della chiesa: quanti piani di colonne ci sono, uno sopra l'altro?", opzioni: ["2", "1", "4"], giusta: 0,
@@ -85,7 +85,7 @@ const TAPPE = [
   },
   {
     id: "04_piazza_garibaldi", arrivo: {"tempo": "7 min", "dist": "350 m", "mezzo": "a piedi"}, maps: "https://www.google.com/maps/search/?api=1&query=Piazza+Garibaldi,+Sulmona", num: "IV", latino: "Humanitas", ita: "Stare insieme",
-    luogo: "Piazza Garibaldi e l'acquedotto", img: "img/cavaliere.jpg",
+    luogo: "Piazza Garibaldi e l'acquedotto", img: "cavaliere.jpg",
     confetto: { nome: "verde", colore: "#6DBE6B" },
     intro: "Humanitas vuol dire essere umani, stare insieme. Questa è una delle piazze più grandi d'Italia! Inquadra i grandi archi di pietra dell'acquedotto.",
     pianoB: { domanda: "Vai alla fontana attaccata all'ultimo arco: che faccia c'è al centro?", opzioni: ["Un vecchio con la barba", "Un leone", "Un pesce"], giusta: 0,
@@ -105,7 +105,7 @@ const TAPPE = [
   },
   {
     id: "05_santa_chiara", arrivo: {"tempo": "2 min", "dist": "160 m", "mezzo": "a piedi"}, maps: "https://www.google.com/maps/search/?api=1&query=Chiesa+di+Santa+Chiara,+Sulmona", num: "V", latino: "Memoria", ita: "Il ricordo",
-    luogo: "Monastero e chiesa di Santa Chiara", img: "img/floresella.jpg",
+    luogo: "Monastero e chiesa di Santa Chiara", img: "floresella.jpg",
     confetto: { nome: "argento", colore: "#C9CED6" },
     intro: "Memoria vuol dire ricordo. Sali la scalinata: la chiesa si nasconde e si fa scoprire piano piano, come una sorpresa! Inquadra la facciata.",
     pianoB: { domanda: "Guarda la parte più alta della facciata: come finisce?", opzioni: ["Con una curva", "Con una punta", "È piatta"], giusta: 0,
@@ -126,7 +126,7 @@ const TAPPE = [
   },
   {
     id: "06_confetteria", arrivo: {"tempo": "3 min", "dist": "170 m", "mezzo": "a piedi"}, maps: "https://www.google.com/maps/search/?api=1&query=Confetti+Di+Carlo,+Corso+Ovidio+185,+Sulmona", num: "VI", latino: "Ars", ita: "L'arte",
-    luogo: "Confetteria del Corso", img: "img/confettiere.jpg",
+    luogo: "Confetteria del Corso", img: "confettiere.jpg",
     confetto: { nome: "rosso", colore: "#D9443F" },
     intro: "Ars vuol dire arte: l'arte delle mani che creano cose bellissime. Sulmona è famosa in tutto il mondo come la città dei confetti! Inquadra l'insegna della confetteria.",
     pianoB: { domanda: "Guarda la vetrina: in che forma sono sistemati i confetti?", opzioni: ["A forma di fiori", "A forma di stelle", "A forma di animali"], giusta: 0,
@@ -153,7 +153,7 @@ const TAPPE = [
   },
   {
     id: "07_cimitero", arrivo: {"tempo": "15–20 min", "dist": "2,5 km", "mezzo": "in pullman o in auto"}, maps: "https://www.google.com/maps/search/?api=1&query=Cimitero+di+Sulmona", num: "VII", latino: "Requies", ita: "Il riposo",
-    luogo: "Cimitero monumentale", img: "img/ovidio.jpg", quieto: true,
+    luogo: "Cimitero monumentale", img: "ovidio.jpg", quieto: true,
     confetto: { nome: "di luce", colore: "#FFF4C2" },
     intro: "Requies vuol dire riposo. Qui si cammina piano e si parla sottovoce, perché è il luogo dove riposano le persone di Sulmona e dove le famiglie vengono a ricordarle. Fermati davanti al grande ingresso con le colonne e inquadralo.",
     pianoB: { domanda: "Guarda in alto, sopra l'ingresso: quale parola latina c'è scritta?", opzioni: ["PAX", "LUX", "REX"], giusta: 0,
