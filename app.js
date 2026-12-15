@@ -7,7 +7,17 @@ const SOGLIA = 0.85;                     // sicurezza minima del riconoscimento
 const TEMPO_PIANO_B = 15000;             // dopo 15 s senza riconoscimento parte il piano B
 
 // ---------- Stato e salvataggio ----------
-const VUOTO = { nome: "", fatte: [], colori: {} };
+const VUOTO = { nome: "", fatte: [], colori: {}, guida: "sulmino" };
+const GUIDE = {
+  sulmino: { nome: "Sulmino", img: "sulmino.jpg", pitch: 1.5 },
+  dafne:   { nome: "Dafne",   img: "dafne.jpg",   pitch: 1.75 }
+};
+const guida = () => GUIDE[stato.guida] || GUIDE.sulmino;
+const T = (s) => s.replace(/Sulmino/g, guida().nome);
+function applicaGuida() {
+  document.querySelectorAll(".foto-guida").forEach((i) => { i.src = guida().img; i.alt = guida().nome; });
+  document.querySelectorAll(".nome-guida").forEach((b) => b.textContent = guida().nome);
+}
 let stato = carica();
 function carica() {
   try { return Object.assign({}, VUOTO, JSON.parse(localStorage.getItem("sulmona") || "{}")); }
@@ -46,7 +56,8 @@ function parla(testo, chi = "sulmino") {
     if (!audioOn || !("speechSynthesis" in window)) return ok();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(testo);
-    const v = VOCI[chi] || VOCI.sulmino;
+    const v = chi === "sulmino" ? { ...VOCI.sulmino, pitch: guida().pitch } : (VOCI[chi] || VOCI.sulmino);
+    testo = T(testo);
     u.lang = "it-IT"; if (voceIt) u.voice = voceIt;
     u.pitch = v.pitch; u.rate = v.rate * (tappaCorrente()?.quieto ? 0.9 : 1);
     u.volume = tappaCorrente()?.quieto ? 0.7 : 1;
@@ -75,7 +86,11 @@ const suonoSbagliato = () => nota(200, .3, "triangle");
 
 // ---------- Copertina e nome ----------
 if (stato.nome && stato.fatte.length) $("#btn-riprendi").classList.remove("nascosto");
-$("#btn-inizia").onclick = () => { stato = { ...VUOTO, colori: {} }; salva(); mostra("s-nome"); $("#input-nome").focus(); };
+$("#btn-inizia").onclick = () => { stato = { ...VUOTO, colori: {} }; salva(); mostra("s-guida"); };
+document.querySelectorAll(".carta-guida").forEach((b) => b.onclick = () => {
+  stato.guida = b.dataset.g; salva(); applicaGuida();
+  mostra("s-nome"); parla("Ciao! Io sono Sulmino. Come ti chiami?"); $("#input-nome").focus();
+});
 $("#btn-riprendi").onclick = () => vaiMappa();
 $("#input-nome").oninput = () => $("#err-nome").classList.add("nascosto");
 $("#btn-nome").onclick = () => {
@@ -134,7 +149,8 @@ function toccaTappa(i) {
   $("#mappa-aiuto").textContent = msg; parla(msg);
 }
 function vaiMappa() {
-  aggiornaBarra();
+  applicaGuida();
+aggiornaBarra();
   if (stato.fatte.length >= 7) return mostra("s-attestato"), disegnaAttestato();
   disegnaMappa();
   idx = stato.fatte.length; rivedi = false;
@@ -150,7 +166,7 @@ function apriTappa() {
   $("#intro-num").textContent = t.num;
   $("#intro-latino").textContent = t.latino;
   $("#intro-ita").textContent = t.ita;
-  $("#intro-testo").textContent = t.intro;
+  $("#intro-testo").textContent = T(t.intro);
   $("#avviso-quieto").classList.toggle("nascosto", !t.quieto);
   mostra("s-intro");
   parla(t.intro, "sulmino");
@@ -237,9 +253,9 @@ function checkpointOk() {
 }
 function mostraRiga() {
   const t = tappaCorrente(), [chi, testo] = t.scena[riga];
-  $("#scena-nome").textContent = VOCI[chi].nome;
-  $("#scena-img").src = chi === "sulmino" ? "sulmino.jpg" : t.img;
-  $("#scena-testo").textContent = testo;
+  $("#scena-nome").textContent = chi === "sulmino" ? guida().nome : VOCI[chi].nome;
+  $("#scena-img").src = chi === "sulmino" ? guida().img : t.img;
+  $("#scena-testo").textContent = T(testo);
   $("#btn-avanti").textContent = riga < t.scena.length - 1 ? "Avanti" : (rivedi ? "Torna alla mappa" : t.gioco.tipo === "finale" ? "Apri il sacchetto" : "Gioca!");
   parla(testo, chi);
 }
@@ -264,7 +280,8 @@ const G = () => $("#gioco");
 function giocoQuiz(g, fine) {
   let i = 0;
   const giro = () => {
-    const q = g.domande[i];
+    const q = { ...g.domande[i] };
+    if (stato.guida === "dafne" && /Dafne/.test(q.d)) q.nota = "Io mi chiamo come lei! " + q.nota;
     G().innerHTML = `<p class="progresso">Domanda ${i + 1} di ${g.domande.length}</p><h3>${q.d}</h3>
       <div class="opzioni">${mescola(q.o.map((o, k) => k)).map((k) => `<button class="opzione" data-k="${k}">${q.o[k]}</button>`).join("")}</div>
       <p class="esito"></p>`;
@@ -402,17 +419,19 @@ function giocoColori(g, fine) {
 
 // ---------- Confetto vinto ----------
 function vinto(t) {
-  stato.fatte.push(t.id); salva(); aggiornaBarra();
+  stato.fatte.push(t.id); salva(); applicaGuida();
+aggiornaBarra();
   $("#premio-latino").textContent = t.num + " · " + t.latino;
   $("#premio-titolo").textContent = "Hai trovato il confetto " + t.confetto.nome + "!";
   $("#confetto-grande").style.background = t.confetto.colore;
-  $("#premio-testo").textContent = t.uscita;
+  $("#premio-testo").textContent = T(t.uscita);
   const doppio = !!t.confetto.colore2;
   $("#scelta-colore").classList.toggle("nascosto", !doppio);
   $("#btn-mappa").classList.toggle("nascosto", doppio);
   if (doppio) $("#scelta-colore").querySelectorAll("button").forEach((b) => b.onclick = () => {
     $("#scelta-colore").querySelectorAll("button").forEach((x) => x.classList.remove("scelto"));
-    b.classList.add("scelto"); stato.colori[t.id] = b.dataset.c; salva(); aggiornaBarra();
+    b.classList.add("scelto"); stato.colori[t.id] = b.dataset.c; salva(); applicaGuida();
+aggiornaBarra();
     $("#confetto-grande").style.background = b.dataset.c; $("#btn-mappa").classList.remove("nascosto");
   });
   mostra("s-premio");
@@ -468,15 +487,16 @@ function disegnaAttestato() {
   x.font = "400 30px Fredoka"; x.fillStyle = "#6B5E55"; x.fillText("Tutto si trasforma, nulla va perduto.", W / 2, 1000);
   const d = new Date().toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
   x.font = "400 28px Fredoka"; x.fillText("Sulmona, " + d, W / 2, 1150);
-  x.font = "500 30px Fredoka"; x.fillStyle = "#1B2340"; x.fillText("firmato: Sulmino e Ovidio", W / 2, 1210);
+  x.font = "500 30px Fredoka"; x.fillStyle = "#1B2340"; x.fillText("firmato: " + guida().nome + " e Ovidio", W / 2, 1210);
   const img = new Image(); img.onload = () => {
     x.save(); x.beginPath(); x.arc(W - 190, 1180, 80, 0, Math.PI * 2); x.clip();
     x.drawImage(img, W - 270, 1090, 160, 212); x.restore();
     try { $("#btn-scarica").href = c.toDataURL("image/png"); } catch (e) {}
   };
-  img.src = "sulmino.jpg";
+  img.src = guida().img;
   try { $("#btn-scarica").href = c.toDataURL("image/png"); } catch (e) {}
 }
 $("#btn-ricomincia").onclick = () => { stato = { ...VUOTO, colori: {} }; salva(); mostra("s-copertina"); $("#btn-riprendi").classList.add("nascosto"); };
 
+applicaGuida();
 aggiornaBarra();
