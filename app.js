@@ -14,7 +14,8 @@ function carica() {
   catch (e) { return { ...VUOTO }; }
 }
 function salva() { try { localStorage.setItem("sulmona", JSON.stringify(stato)); } catch (e) {} }
-const tappaCorrente = () => TAPPE[stato.fatte.length];
+let idx = 0, rivedi = false;
+const tappaCorrente = () => TAPPE[idx];
 
 // ---------- Navigazione ----------
 function mostra(id) {
@@ -97,11 +98,6 @@ function disegnaMappa() {
     const fatto = i - 1 < n;
     segmenti += `<path d="${d}" fill="none" stroke="${fatto ? "#E2B33C" : "#C9AE82"}" stroke-width="9" stroke-linecap="round" ${bus ? 'stroke-dasharray="2 14"' : ""}/>`;
     if (!bus) segmenti += `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 12" stroke-linecap="round"/>`;
-    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-    const txt = (bus ? "🚌 " : "") + TAPPE[i - 1].arrivo.tempo;
-    const w = txt.length * 6.8 + 14;
-    etichette += `<g><rect x="${mx - w / 2}" y="${my - 11}" width="${w}" height="22" rx="11" fill="#fff" stroke="#E8D9C2"/>
-      <text x="${mx}" y="${my + 4}" text-anchor="middle" font-family="Fredoka" font-size="12" fill="#6B5E55">${txt}</text></g>`;
   }
   const nodi = TAPPE.map((t, i) => {
     const [x, y] = POS[i];
@@ -109,7 +105,8 @@ function disegnaMappa() {
     const fill = fatta ? (stato.colori[t.id] || t.confetto.colore) : attiva ? "#E2B33C" : "#D8CCB8";
     const testo = fatta ? "✓" : t.num;
     const lato = x < 170 ? "start" : "end", dx = x < 170 ? 30 : -30;
-    return `<g class="nodo ${attiva ? "attivo" : ""}">
+    return `<g class="nodo ${attiva ? "attivo" : ""} ${fatta ? "fatta" : ""} ${!fatta && !attiva ? "bloccata" : ""}" data-i="${i}" role="button" tabindex="0" aria-label="Tappa ${t.num} ${t.latino}">
+      <circle cx="${x}" cy="${y}" r="34" fill="transparent"/>
       <circle class="disco" cx="${x}" cy="${y}" r="21" fill="${fill}" stroke="#fff" stroke-width="4"/>
       <text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Cinzel" font-size="16" font-weight="700" fill="#1B2340">${testo}</text>
       <text x="${x + dx}" y="${y - 2}" text-anchor="${lato}" font-family="Cinzel" font-size="15" font-weight="700" fill="${attiva ? "#C75C7A" : "#1B2340"}">${t.latino}</text>
@@ -124,18 +121,28 @@ function disegnaMappa() {
       <text x="${sx - 24}" y="${sy - 2}" text-anchor="end" font-family="Cinzel" font-size="14" font-weight="700" fill="#1B2340">Partenza</text>
       <text x="${sx - 24}" y="${sy + 14}" text-anchor="end" font-family="Fredoka" font-size="12" fill="#6B5E55">Villa Comunale</text></g>
     ${nodi}</svg>`;
+  $("#mappa").querySelectorAll(".nodo").forEach((g) => {
+    const tocca = () => toccaTappa(+g.dataset.i);
+    g.onclick = tocca; g.onkeydown = (e) => { if (e.key === "Enter") tocca(); };
+  });
+}
+function toccaTappa(i) {
+  const n = stato.fatte.length;
+  if (i === n) { idx = i; rivedi = false; return apriTappa(); }
+  if (i < n) { idx = i; rivedi = true; return checkpointOk(); }
+  const msg = `Piano piano, Esploratore! Prima dobbiamo trovare il confetto della tappa ${TAPPE[n].num}.`;
+  $("#mappa-aiuto").textContent = msg; parla(msg);
 }
 function vaiMappa() {
   aggiornaBarra();
   if (stato.fatte.length >= 7) return mostra("s-attestato"), disegnaAttestato();
   disegnaMappa();
+  idx = stato.fatte.length; rivedi = false;
   const t = tappaCorrente();
-  const da = stato.fatte.length ? "dalla tappa " + TAPPE[stato.fatte.length - 1].num : "dalla Villa Comunale";
-  $("#mappa-aiuto").textContent = `Prossima tappa: ${t.luogo} · ${t.arrivo.tempo} ${t.arrivo.mezzo} (${t.arrivo.dist}) ${da}`;
-  $("#btn-portami").href = t.maps;
+  $("#mappa-aiuto").textContent = `Prossima tappa: ${t.luogo}. Quando sei arrivato, tocca la tappa che brilla!`;
   mostra("s-mappa");
 }
-$("#btn-vai").onclick = () => apriTappa();
+$("#btn-vai").onclick = () => toccaTappa(stato.fatte.length);
 
 // ---------- Introduzione tappa ----------
 function apriTappa() {
@@ -223,9 +230,9 @@ function checkpointOk() {
   const t = tappaCorrente();
   riga = 0;
   $("#scena-img").src = t.img;
-  $("#checkpoint-ok").textContent = t.quieto ? t.latino : "Checkpoint raggiunto!";
+  $("#checkpoint-ok").textContent = rivedi ? "Rivedi: " + t.latino : (t.quieto ? t.latino : "Checkpoint raggiunto!");
   mostra("s-scena");
-  if (!t.quieto) suonoGiusto();
+  if (!t.quieto && !rivedi) suonoGiusto();
   mostraRiga();
 }
 function mostraRiga() {
@@ -233,7 +240,7 @@ function mostraRiga() {
   $("#scena-nome").textContent = VOCI[chi].nome;
   $("#scena-img").src = chi === "sulmino" ? "sulmino.jpg" : t.img;
   $("#scena-testo").textContent = testo;
-  $("#btn-avanti").textContent = riga < t.scena.length - 1 ? "Avanti" : (t.gioco.tipo === "finale" ? "Apri il sacchetto" : "Gioca!");
+  $("#btn-avanti").textContent = riga < t.scena.length - 1 ? "Avanti" : (rivedi ? "Torna alla mappa" : t.gioco.tipo === "finale" ? "Apri il sacchetto" : "Gioca!");
   parla(testo, chi);
 }
 $("#btn-ripeti").onclick = () => mostraRiga();
@@ -241,6 +248,7 @@ $("#btn-avanti").onclick = () => {
   const t = tappaCorrente();
   if (riga < t.scena.length - 1) { riga++; return mostraRiga(); }
   speechSynthesis.cancel();
+  if (rivedi) return vaiMappa();
   t.gioco.tipo === "finale" ? apriFinale() : avviaGioco(t);
 };
 

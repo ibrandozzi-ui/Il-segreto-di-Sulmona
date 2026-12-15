@@ -58,7 +58,9 @@ h3 { font-size: 21px; font-weight: 500; margin: 4px 0; }
 
 #mappa { width: 100%; }
 #mappa svg { width: 100%; height: auto; display: block; }
-.nodo { cursor: default; }
+.nodo { cursor: pointer; outline: none; }
+.nodo.bloccata { opacity: .55; }
+.nodo:focus-visible circle.disco { stroke: #C75C7A; }
 .nodo.attivo circle.disco { animation: pulsa 1.4s ease-in-out infinite; }
 @keyframes pulsa { 50% { r: 25; } }
 
