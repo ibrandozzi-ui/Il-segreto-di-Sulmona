@@ -64,13 +64,20 @@ function trovaVoce() {
   voceIt = v.find((x) => x.lang === "it-IT" && /Alice|Federica|Elsa|Google/.test(x.name)) || v.find((x) => x.lang.startsWith("it")) || null;
 }
 if ("speechSynthesis" in window) { trovaVoce(); speechSynthesis.onvoiceschanged = trovaVoce; }
-function parla(testo, chi = "sulmino") {
+// Se esiste il file audio/<nome>.mp3 lo suona, altrimenti usa la voce sintetica.
+// Le battute della guida hanno il nome della guida davanti: sulmino_t1_intro.mp3, dafne_t1_intro.mp3
+const AUDIO_DIR = "audio/";
+let audioCorrente = null;
+const mancanti = new Set();
+function fermaVoce() {
+  if (audioCorrente) { audioCorrente.pause(); audioCorrente = null; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
+function sintesi(testo, chi) {
   return new Promise((ok) => {
-    if (!audioOn || !("speechSynthesis" in window)) return ok();
-    speechSynthesis.cancel();
+    if (!("speechSynthesis" in window)) return ok();
     const u = new SpeechSynthesisUtterance(testo);
     const v = chi === "sulmino" ? { ...VOCI.sulmino, pitch: guida().pitch } : (VOCI[chi] || VOCI.sulmino);
-    testo = T(testo);
     u.lang = "it-IT"; if (voceIt) u.voice = voceIt;
     u.pitch = v.pitch; u.rate = v.rate * (tappaCorrente()?.quieto ? 0.9 : 1);
     u.volume = tappaCorrente()?.quieto ? 0.7 : 1;
@@ -78,9 +85,29 @@ function parla(testo, chi = "sulmino") {
     speechSynthesis.speak(u);
   });
 }
+function parla(testo, chi = "sulmino", chiave = null) {
+  fermaVoce();
+  if (!audioOn) return Promise.resolve();
+  testo = T(testo);
+  if (!chiave) return sintesi(testo, chi);
+  const file = AUDIO_DIR + (chi === "sulmino" ? stato.guida + "_" : "") + chiave + ".mp3";
+  if (mancanti.has(file)) return sintesi(testo, chi);
+  return new Promise((ok) => {
+    const a = new Audio(file);
+    audioCorrente = a;
+    let finito = false;
+    const fine = () => { if (!finito) { finito = true; ok(); } };
+    const ripiego = () => { if (finito) return; finito = true; mancanti.add(file); if (audioCorrente === a) audioCorrente = null; sintesi(testo, chi).then(ok); };
+    a.onended = fine;
+    a.onerror = ripiego;
+    const p = a.play();
+    if (p && p.catch) p.catch(ripiego);
+  });
+}
+const nT = () => idx + 1;
 $("#btn-audio").onclick = () => {
   audioOn = !audioOn; $("#btn-audio").textContent = audioOn ? "🔊" : "🔇";
-  if (!audioOn) speechSynthesis.cancel();
+  if (!audioOn) fermaVoce();
 };
 
 // ---------- Suoni del gioco ----------
@@ -102,7 +129,7 @@ if (stato.nome && stato.fatte.length) $("#btn-riprendi").classList.remove("nasco
 $("#btn-inizia").onclick = () => { stato = { ...VUOTO, colori: {} }; salva(); mostra("s-guida"); };
 document.querySelectorAll(".carta-guida").forEach((b) => b.onclick = () => {
   stato.guida = b.dataset.g; salva(); applicaGuida();
-  mostra("s-nome"); parla("Ciao! Io sono Sulmino. Come ti chiami?"); $("#input-nome").focus();
+  mostra("s-nome"); parla("Ciao! Io sono Sulmino. Come ti chiami?", "sulmino", "apertura_nome"); $("#input-nome").focus();
 });
 $("#btn-riprendi").onclick = () => vaiMappa();
 $("#input-nome").oninput = () => $("#err-nome").classList.add("nascosto");
@@ -158,8 +185,8 @@ function toccaTappa(i) {
   const n = stato.fatte.length;
   if (i === n) { idx = i; rivedi = false; return apriTappa(); }
   if (i < n) { idx = i; rivedi = true; return checkpointOk(); }
-  const msg = `Piano piano, Esploratore! Prima dobbiamo trovare il confetto della tappa ${TAPPE[n].num}.`;
-  $("#mappa-aiuto").textContent = msg; parla(msg);
+  const msg = "Piano piano, Esploratore! Prima dobbiamo trovare il confetto della tappa che brilla.";
+  $("#mappa-aiuto").textContent = msg; parla(msg, "sulmino", "mappa_bloccata");
 }
 function vaiMappa() {
   applicaGuida();
@@ -182,7 +209,7 @@ function apriTappa() {
   $("#intro-testo").textContent = T(t.intro);
   $("#avviso-quieto").classList.toggle("nascosto", !t.quieto);
   mostra("s-intro");
-  parla(t.intro, "sulmino");
+  parla(t.intro, "sulmino", `t${nT()}_intro`);
 }
 $("#btn-inquadra").onclick = () => avviaCamera();
 $("#btn-salta-b").onclick = () => pianoB();
@@ -199,7 +226,7 @@ async function caricaModello() {
   return modello;
 }
 async function avviaCamera() {
-  speechSynthesis.cancel();
+  fermaVoce();
   mostra("s-camera");
   $("#stato-camera").textContent = "Accendo la lente magica…";
   $("#barra-ric-fill").style.width = "0";
@@ -240,12 +267,12 @@ function pianoB() {
   $("#pb-esito").textContent = "";
   const ordine = mescola(pb.opzioni.map((o, i) => i));
   $("#pb-opzioni").innerHTML = ordine.map((i) => `<button class="opzione" data-i="${i}">${pb.opzioni[i]}</button>`).join("");
-  parla("Mmm, la mia lente magica è appannata! Aiutami tu. " + pb.domanda);
+  parla("Mmm, la mia lente magica è appannata! Aiutami tu. " + pb.domanda, "sulmino", `t${nT()}_pianob`);
   $("#pb-opzioni").querySelectorAll("button").forEach((b) => b.onclick = () => {
     if (+b.dataset.i === pb.giusta) {
       b.classList.add("giusta"); suonoGiusto();
       $("#pb-esito").textContent = pb.bravo;
-      parla(pb.bravo).then(() => setTimeout(checkpointOk, 400));
+      parla(pb.bravo, "sulmino", `t${nT()}_bravo`).then(() => setTimeout(checkpointOk, 400));
     } else {
       b.classList.add("sbagliata"); suonoSbagliato();
       $("#pb-esito").textContent = "Non proprio… guarda meglio e riprova!";
@@ -270,13 +297,13 @@ function mostraRiga() {
   $("#scena-img").src = chi === "sulmino" ? guida().img : t.img;
   $("#scena-testo").textContent = T(testo);
   $("#btn-avanti").textContent = riga < t.scena.length - 1 ? "Avanti" : (rivedi ? "Torna alla mappa" : t.gioco.tipo === "finale" ? "Apri il sacchetto" : "Gioca!");
-  parla(testo, chi);
+  parla(testo, chi, `t${nT()}_scena_${riga + 1}`);
 }
 $("#btn-ripeti").onclick = () => mostraRiga();
 $("#btn-avanti").onclick = () => {
   const t = tappaCorrente();
   if (riga < t.scena.length - 1) { riga++; return mostraRiga(); }
-  speechSynthesis.cancel();
+  fermaVoce();
   if (rivedi) return vaiMappa();
   t.gioco.tipo === "finale" ? apriFinale() : avviaGioco(t);
 };
@@ -298,13 +325,13 @@ function giocoQuiz(g, fine) {
     G().innerHTML = `<p class="progresso">Domanda ${i + 1} di ${g.domande.length}</p><h3>${q.d}</h3>
       <div class="opzioni">${mescola(q.o.map((o, k) => k)).map((k) => `<button class="opzione" data-k="${k}">${q.o[k]}</button>`).join("")}</div>
       <p class="esito"></p>`;
-    parla(q.d, "ovidio");
+    parla(q.d, "ovidio", `t${nT()}_quiz_${i + 1}`);
     G().querySelectorAll(".opzione").forEach((b) => b.onclick = () => {
       if (+b.dataset.k === q.g) {
         b.classList.add("giusta"); suonoGiusto();
         G().querySelector(".esito").textContent = q.nota;
         G().querySelectorAll(".opzione").forEach((x) => x.disabled = true);
-        parla(q.nota, "sulmino").then(() => setTimeout(() => (++i < g.domande.length ? giro() : fine()), 500));
+        parla(q.nota, "sulmino", `t${nT()}_nota_${i + 1}`).then(() => setTimeout(() => (++i < g.domande.length ? giro() : fine()), 500));
       } else { b.classList.add("sbagliata"); suonoSbagliato(); G().querySelector(".esito").textContent = "Quasi! Riprova."; }
     });
   };
@@ -318,7 +345,7 @@ function giocoDettaglio(g, fine) {
   const giro = () => {
     $("#det-p").textContent = `Dettaglio ${i + 1} di ${g.obiettivi.length}`;
     $("#det-d").textContent = g.obiettivi[i].d; $("#det-e").textContent = "";
-    parla(g.obiettivi[i].d, "panfilo");
+    parla(g.obiettivi[i].d, "panfilo", `t${nT()}_dettaglio_${i + 1}`);
   };
   foto.onclick = (e) => {
     if (i >= g.obiettivi.length) return;
@@ -425,7 +452,7 @@ function giocoColori(g, fine) {
     if (scelto.dataset.k === b.dataset.k) {
       scelto.classList.replace("scelta", "fatta"); b.classList.add("fatta"); scelto = null; suonoGiusto();
       $("#co-p").textContent = `Abbinati: ${++fatte} di 6`; $("#co-e").textContent = "";
-      if (fatte === 6) { $("#co-e").textContent = g.curiosita; parla(g.curiosita, "confettiere").then(() => setTimeout(fine, 600)); }
+      if (fatte === 6) { $("#co-e").textContent = g.curiosita; parla(g.curiosita, "confettiere", `t${nT()}_curiosita`).then(() => setTimeout(fine, 600)); }
     } else { suonoSbagliato(); $("#co-e").textContent = "Non è la sua festa… riprova!"; }
   });
 }
@@ -449,9 +476,9 @@ aggiornaBarra();
   });
   mostra("s-premio");
   suonoGiusto();
-  parla(t.uscita);
+  parla(t.uscita, "sulmino", `t${nT()}_uscita`);
 }
-$("#btn-mappa").onclick = () => { speechSynthesis.cancel(); vaiMappa(); };
+$("#btn-mappa").onclick = () => { fermaVoce(); vaiMappa(); };
 
 // ---------- Finale ----------
 function apriFinale() {
@@ -468,14 +495,14 @@ $("#sacchetto-grande").onclick = async () => {
     const c = stato.colori[t.id] || t.confetto.colore;
     $("#confetti-finali").insertAdjacentHTML("beforeend", `<div class="riga-finale"><span class="pallino" style="background:${c}"></span>${t.latino}</div>`);
     nota(392 + i * 40, .5);
-    await parla(t.latino, "ovidio");
+    await parla(t.latino, "ovidio", `finale_latino_${i + 1}`);
     await new Promise((r) => setTimeout(r, 250));
   }
   $("#luna-grande").classList.add("piena");
   $("#segreto").classList.remove("nascosto");
-  await parla("Ora il sacchetto può svelarti il mio segreto. Nelle Metamorfosi ho scritto: Omnia mutantur, nihil interit. Vuol dire: tutto si trasforma, nulla va perduto. Il seme diventa albero, la mandorla diventa confetto, il bambino diventa grande. E tutto ciò che hai visto oggi ora vive anche dentro di te.", "ovidio");
+  await parla("Ora il sacchetto può svelarti il mio segreto. Nelle Metamorfosi ho scritto: Omnia mutantur, nihil interit. Vuol dire: tutto si trasforma, nulla va perduto. Il seme diventa albero, la mandorla diventa confetto, il bambino diventa grande. E tutto ciò che hai visto oggi ora vive anche dentro di te.", "ovidio", "finale_segreto");
 };
-$("#btn-attestato").onclick = () => { speechSynthesis.cancel(); mostra("s-attestato"); disegnaAttestato(); parla("Grazie, Esploratore! Senza di te la luna di Sulmona si sarebbe spenta. Torna a trovarmi quando vuoi!"); };
+$("#btn-attestato").onclick = () => { fermaVoce(); mostra("s-attestato"); disegnaAttestato(); parla("Grazie, Esploratore! Senza di te la luna di Sulmona si sarebbe spenta. Torna a trovarmi quando vuoi!", "sulmino", "finale_grazie"); };
 
 // ---------- Attestato ----------
 function disegnaAttestato() {
