@@ -541,3 +541,33 @@ $("#btn-ricomincia").onclick = () => { stato = { ...VUOTO, colori: {} }; salva()
 
 applicaGuida();
 aggiornaBarra();
+
+// ---------- Modalità prova (solo con ?prova nel link) ----------
+if (/[?&#]prova/.test(location.href)) {
+  const p = document.createElement("div");
+  p.id = "pannello-prova";
+  p.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:rgba(0,0,0,.72);border-radius:12px;font:600 13px system-ui";
+  const vai = (i) => {
+    try { fermaCamera(); } catch (e) {}
+    fermaVoce();
+    idx = Math.max(0, Math.min(TAPPE.length - 1, i));
+    if (!stato.nome) stato.nome = "Prova";
+    stato.fatte = TAPPE.slice(0, idx).map((t) => t.id);
+    salva();
+    apriTappa();
+  };
+  const b = (txt, fn) => {
+    const x = document.createElement("button");
+    x.textContent = txt;
+    x.style.cssText = "border:0;border-radius:8px;padding:8px 10px;background:#fff;color:#222;font:inherit";
+    x.onclick = (e) => { e.stopPropagation(); fn(); };
+    p.appendChild(x);
+  };
+  b("◀ Tappa", () => vai(idx - 1));
+  b("Tappa ▶", () => (idx >= TAPPE.length - 1 ? (fermaVoce(), apriFinale()) : vai(idx + 1)));
+  b("Sblocca ✓", () => { try { fermaCamera(); } catch (e) {} fermaVoce(); checkpointOk(); });
+  b("Gioco ▶", () => { fermaVoce(); tappaCorrente().gioco.tipo === "finale" ? apriFinale() : avviaGioco(tappaCorrente()); });
+  b("Mappa", () => { try { fermaCamera(); } catch (e) {} fermaVoce(); vaiMappa(); });
+  b("✕", () => p.remove());
+  document.body.appendChild(p);
+}
