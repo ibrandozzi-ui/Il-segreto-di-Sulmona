@@ -2,7 +2,7 @@
 // Nessun dato lascia il telefono: progressi e nome restano nella memoria locale del browser.
 
 const $ = (s) => document.querySelector(s);
-const MODELLO_URL = "model/";            // cartella esportata da Teachable Machine
+const MODELLO_URL = "";                 // i file del modello sono nella cartella principale
 const SOGLIA = 0.85;                     // sicurezza minima del riconoscimento
 const TEMPO_PIANO_B = 15000;             // dopo 15 s senza riconoscimento parte il piano B
 
