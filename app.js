@@ -3,8 +3,8 @@
 
 const $ = (s) => document.querySelector(s);
 const MODELLO_URL = "";                 // i file del modello sono nella cartella principale
-const SOGLIA = 0.85;                     // sicurezza minima del riconoscimento
-const TEMPO_PIANO_B = 15000;             // dopo 15 s senza riconoscimento parte il piano B
+const SOGLIA = 0.6;                      // sicurezza minima del riconoscimento
+const TEMPO_PIANO_B = 20000;             // dopo 15 s senza riconoscimento parte il piano B
 
 // ---------- Stato e salvataggio ----------
 const VUOTO = { nome: "", fatte: [], colori: {}, guida: "sulmino" };
@@ -245,9 +245,10 @@ async function avviaCamera() {
     const pred = await modello.predict($("#video"));
     const p = pred.find((x) => x.className === t.id);
     const prob = p ? p.probability : 0;
-    punteggio = prob > SOGLIA ? punteggio + 1 : Math.max(0, punteggio - 1);
-    $("#barra-ric-fill").style.width = Math.min(100, punteggio * 10) + "%";
-    if (punteggio >= 10) { fermaCamera(); return checkpointOk(); }
+    punteggio = prob > SOGLIA ? punteggio + 1 : Math.max(0, punteggio - 0.3);
+    $("#stato-camera").textContent = "Inquadra " + t.luogo + " · " + Math.round(prob * 100) + "%";
+    $("#barra-ric-fill").style.width = Math.min(100, punteggio * 100 / 6) + "%";
+    if (punteggio >= 6) { fermaCamera(); return checkpointOk(); }
     ciclo = requestAnimationFrame(loop);
   };
   loop();
