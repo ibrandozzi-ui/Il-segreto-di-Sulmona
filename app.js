@@ -2,7 +2,7 @@
 // Nessun dato lascia il telefono: progressi e nome restano nella memoria locale del browser.
 
 const $ = (s) => document.querySelector(s);
-const MODELLO_URL = "";                 // i file del modello sono nella cartella principale
+const MODELLO_URL = "./";               // i file del modello sono nella cartella principale
 const SOGLIA = 0.6;                      // sicurezza minima del riconoscimento
 const TEMPO_PIANO_B = 20000;             // dopo 15 s senza riconoscimento parte il piano B
 
