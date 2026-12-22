@@ -216,15 +216,28 @@ $("#btn-salta-b").onclick = () => pianoB();
 
 // ---------- Checkpoint con fotocamera + Teachable Machine ----------
 let flusso = null, modello = null, ciclo = null, timer = null, punteggio = 0;
+const PROVA = /[?&#]prova/.test(location.href);
+let erroreModello = "";
 async function caricaModello() {
   if (modello !== null) return modello;
-  try {
-    const r = await fetch(MODELLO_URL + "model.json", { method: "HEAD" });
-    if (!r.ok || !window.tmImage) throw 0;
-    modello = await tmImage.load(MODELLO_URL + "model.json", MODELLO_URL + "metadata.json");
-  } catch (e) { modello = false; }
+  if (!window.tmImage || !window.tf) { erroreModello = "librerie di riconoscimento non scaricate"; return (modello = false); }
+  const prova = async () => {
+    const m = await tmImage.load(MODELLO_URL + "model.json", MODELLO_URL + "metadata.json");
+    const c = document.createElement("canvas"); c.width = c.height = 224;
+    await m.predict(c);            // prova subito: se la scheda grafica del telefono non va, ce ne accorgiamo qui
+    return m;
+  };
+  try { modello = await prova(); }
+  catch (e) {
+    erroreModello = "grafica: " + ((e && e.message) || e);
+    try { await tf.setBackend("cpu"); modello = await prova(); erroreModello = ""; }
+    catch (e2) { erroreModello += " | cpu: " + ((e2 && e2.message) || e2); modello = false; }
+  }
   return modello;
 }
+let caricamento = null;
+const preparaModello = () => (caricamento = caricamento || caricaModello());
+window.addEventListener("load", () => setTimeout(preparaModello, 500));
 async function avviaCamera() {
   fermaVoce();
   mostra("s-camera");
@@ -234,9 +247,9 @@ async function avviaCamera() {
     flusso = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     const v = $("#video"); v.srcObject = flusso; await v.play();
   } catch (e) { fermaCamera(); return pianoB(); }
-  const m = await caricaModello();
+  const m = await preparaModello();
   const t = tappaCorrente();
-  $("#stato-camera").textContent = m ? "Inquadra " + t.luogo : "Guarda bene il monumento…";
+  $("#stato-camera").textContent = m ? "Inquadra " + t.luogo : (PROVA ? "Modello non caricato: " + erroreModello : "Guarda bene il monumento…");
   punteggio = 0;
   timer = setTimeout(() => { fermaCamera(); pianoB(); }, m ? TEMPO_PIANO_B : 6000);
   if (!m) return;
@@ -246,7 +259,7 @@ async function avviaCamera() {
     const p = pred.find((x) => x.className === t.id);
     const prob = p ? p.probability : 0;
     punteggio = prob > SOGLIA ? punteggio + 1 : Math.max(0, punteggio - 0.3);
-    $("#stato-camera").textContent = "Inquadra " + t.luogo + " · " + Math.round(prob * 100) + "%";
+    $("#stato-camera").textContent = "Inquadra " + t.luogo + " · " + Math.round(prob * 100) + "%" + (PROVA ? " (" + tf.getBackend() + ")" : "");
     $("#barra-ric-fill").style.width = Math.min(100, punteggio * 100 / 6) + "%";
     if (punteggio >= 6) { fermaCamera(); return checkpointOk(); }
     ciclo = requestAnimationFrame(loop);
@@ -547,7 +560,7 @@ applicaGuida();
 aggiornaBarra();
 
 // ---------- Modalità prova (solo con ?prova nel link) ----------
-if (/[?&#]prova/.test(location.href)) {
+if (PROVA) {
   const p = document.createElement("div");
   p.id = "pannello-prova";
   p.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:rgba(0,0,0,.72);border-radius:12px;font:600 13px system-ui";
