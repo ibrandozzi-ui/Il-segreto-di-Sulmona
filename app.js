@@ -310,7 +310,9 @@ $("#btn-avanti").onclick = () => {
 };
 
 // ---------- Giochi ----------
+let passoGioco = null;
 function avviaGioco(t) {
+  passoGioco = null;
   $("#gioco-titolo").textContent = t.gioco.titolo;
   mostra("s-gioco");
   ({ quiz: giocoQuiz, dettaglio: giocoDettaglio, duetto: giocoDuetto, anello: giocoAnello, memory: giocoMemory, colori: giocoColori })[t.gioco.tipo](t.gioco, () => vinto(t));
@@ -336,6 +338,7 @@ function giocoQuiz(g, fine) {
       } else { b.classList.add("sbagliata"); suonoSbagliato(); G().querySelector(".esito").textContent = "Quasi! Riprova."; }
     });
   };
+  passoGioco = (d) => { const n = i + d; if (n < 0) return false; if (n >= g.domande.length) return false; i = n; giro(); return true; };
   giro();
 }
 
@@ -358,6 +361,7 @@ function giocoDettaglio(g, fine) {
     if (ok) { suonoGiusto(); i++; i < g.obiettivi.length ? setTimeout(giro, 700) : setTimeout(fine, 900); }
     else { suonoSbagliato(); $("#det-e").textContent = "Non qui… cerca ancora!"; setTimeout(() => s.remove(), 700); }
   };
+  passoGioco = (d) => { const n = i + d; if (n < 0 || n >= g.obiettivi.length) return false; i = n; foto.querySelectorAll(".segno").forEach((x) => x.remove()); giro(); return true; };
   giro();
 }
 
@@ -547,14 +551,33 @@ if (/[?&#]prova/.test(location.href)) {
   const p = document.createElement("div");
   p.id = "pannello-prova";
   p.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:rgba(0,0,0,.72);border-radius:12px;font:600 13px system-ui";
+  const schermo = () => (document.querySelector(".schermata.attiva") || {}).id;
+  const stop = () => { try { fermaCamera(); } catch (e) {} fermaVoce(); };
   const vai = (i) => {
-    try { fermaCamera(); } catch (e) {}
-    fermaVoce();
+    stop(); rivedi = false;
     idx = Math.max(0, Math.min(TAPPE.length - 1, i));
     if (!stato.nome) stato.nome = "Prova";
     stato.fatte = TAPPE.slice(0, idx).map((t) => t.id);
-    salva();
-    apriTappa();
+    salva(); aggiornaBarra(); apriTappa();
+  };
+  const ultimaRiga = () => { checkpointOk(); fermaVoce(); riga = tappaCorrente().scena.length - 1; mostraRiga(); };
+  const avanti = () => {
+    const s = schermo(), t = tappaCorrente(); stop();
+    if (["s-intro", "s-camera", "s-pianob"].includes(s)) return checkpointOk();
+    if (s === "s-scena") return $("#btn-avanti").click();
+    if (s === "s-gioco") { if (passoGioco && passoGioco(1)) return; return vinto(t); }
+    if (s === "s-premio") return idx >= TAPPE.length - 1 ? apriFinale() : vai(idx + 1);
+    if (["s-finale", "s-attestato"].includes(s)) return;
+    vai(Math.min(stato.fatte.length, TAPPE.length - 1));
+  };
+  const indietro = () => {
+    const s = schermo(), t = tappaCorrente(); stop();
+    if (s === "s-scena") { if (riga > 0) { riga--; return mostraRiga(); } return apriTappa(); }
+    if (["s-camera", "s-pianob"].includes(s)) return apriTappa();
+    if (s === "s-gioco") { if (passoGioco && passoGioco(-1)) return; return ultimaRiga(); }
+    if (s === "s-premio") { stato.fatte = stato.fatte.filter((x) => x !== t.id); salva(); aggiornaBarra(); return avviaGioco(t); }
+    if (["s-finale", "s-attestato"].includes(s)) { vai(TAPPE.length - 1); return ultimaRiga(); }
+    if (s === "s-intro" && idx > 0) { vai(idx - 1); fermaVoce(); return avviaGioco(tappaCorrente()); }
   };
   const b = (txt, fn) => {
     const x = document.createElement("button");
@@ -563,11 +586,11 @@ if (/[?&#]prova/.test(location.href)) {
     x.onclick = (e) => { e.stopPropagation(); fn(); };
     p.appendChild(x);
   };
+  b("◀ Indietro", indietro);
+  b("Avanti ▶", avanti);
   b("◀ Tappa", () => vai(idx - 1));
-  b("Tappa ▶", () => (idx >= TAPPE.length - 1 ? (fermaVoce(), apriFinale()) : vai(idx + 1)));
-  b("Sblocca ✓", () => { try { fermaCamera(); } catch (e) {} fermaVoce(); checkpointOk(); });
-  b("Gioco ▶", () => { fermaVoce(); tappaCorrente().gioco.tipo === "finale" ? apriFinale() : avviaGioco(tappaCorrente()); });
-  b("Mappa", () => { try { fermaCamera(); } catch (e) {} fermaVoce(); vaiMappa(); });
+  b("Tappa ▶", () => (idx >= TAPPE.length - 1 ? (stop(), apriFinale()) : vai(idx + 1)));
+  b("Mappa", () => { stop(); vaiMappa(); });
   b("✕", () => p.remove());
   document.body.appendChild(p);
 }
